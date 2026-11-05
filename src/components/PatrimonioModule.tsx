@@ -11,12 +11,16 @@ import {
   Download, 
   X, 
   Check,
-  Printer
+  Printer,
+  Lock,
+  ShieldAlert
 } from 'lucide-react';
 import { BemPatrimonial, CategoriaPatrimonio, EstadoConservacao, StatusPatrimonio } from '../types';
+import { AuthUser } from '../types/auth';
 
 interface PatrimonioModuleProps {
   patrimonio: BemPatrimonial[];
+  currentUser?: AuthUser;
   onAddPatrimonio: (item: BemPatrimonial) => void;
   onUpdatePatrimonio: (item: BemPatrimonial) => void;
   onDeletePatrimonio: (id: number) => void;
@@ -26,12 +30,17 @@ interface PatrimonioModuleProps {
 
 export const PatrimonioModule: React.FC<PatrimonioModuleProps> = ({
   patrimonio,
+  currentUser,
   onAddPatrimonio,
   onUpdatePatrimonio,
   onDeletePatrimonio,
   isNovoModalOpen,
   setIsNovoModalOpen,
 }) => {
+  const canView = !currentUser || currentUser.permissions.includes('patrimonio:view');
+  const canCreate = !currentUser || currentUser.permissions.includes('patrimonio:create');
+  const canEdit = !currentUser || currentUser.permissions.includes('patrimonio:edit');
+  const canDelete = !currentUser || currentUser.permissions.includes('patrimonio:delete');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoriaFilter, setCategoriaFilter] = useState<string>('todas');
   const [statusFilter, setStatusFilter] = useState<string>('todos');
@@ -158,6 +167,20 @@ export const PatrimonioModule: React.FC<PatrimonioModuleProps> = ({
     document.body.removeChild(link);
   };
 
+  if (!canView) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center max-w-xl mx-auto my-12 shadow-xs">
+        <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 border border-amber-200">
+          <ShieldAlert className="w-6 h-6" />
+        </div>
+        <h2 className="text-base font-bold text-slate-900">Acesso Restrito à Gestão Patrimonial</h2>
+        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+          O módulo de gestão patrimonial, tombamento contábil e inventário de bens é de alçada restrita à Diretoria Estatutária, Tesouraria e Secretaria da Igreja. O perfil <strong>{currentUser?.cargo}</strong> não possui alçada para este módulo.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Real-time Patrimonial Dashboard KPI Banner */}
@@ -271,27 +294,34 @@ export const PatrimonioModule: React.FC<PatrimonioModuleProps> = ({
             <span>Exportar Inventário</span>
           </button>
 
-          <button
-            onClick={() => {
-              setEditingItem(null);
-              setFormData({
-                idOrganizacao: 1,
-                categoria: 'Som e Áudio',
-                localizacaoSala: 'Templo Principal',
-                dataAquisicao: new Date().toISOString().slice(0, 10),
-                valorAquisicao: 1000,
-                vidaUtilAnos: 5,
-                taxaDepreciacaoAnual: 20,
-                estadoConservacao: 'Bom',
-                status: 'ativo'
-              });
-              setIsNovoModalOpen(true);
-            }}
-            className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Tobar Novo Bem</span>
-          </button>
+          {canCreate ? (
+            <button
+              onClick={() => {
+                setEditingItem(null);
+                setFormData({
+                  idOrganizacao: 1,
+                  categoria: 'Som e Áudio',
+                  localizacaoSala: 'Templo Principal',
+                  dataAquisicao: new Date().toISOString().slice(0, 10),
+                  valorAquisicao: 1000,
+                  vidaUtilAnos: 5,
+                  taxaDepreciacaoAnual: 20,
+                  estadoConservacao: 'Bom',
+                  status: 'ativo'
+                });
+                setIsNovoModalOpen(true);
+              }}
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Tombar Novo Bem</span>
+            </button>
+          ) : (
+            <div className="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1.5 select-none">
+              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <span>Consulta Patrimonial</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -378,24 +408,28 @@ export const PatrimonioModule: React.FC<PatrimonioModuleProps> = ({
                       >
                         <FileText className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleOpenEdit(item)}
-                        title="Editar Bem"
-                        className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                      >
-                        <Edit3 className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm(`Deseja baixar o bem ${item.codigoTombamento} (${item.descricao})?`)) {
-                            onDeletePatrimonio(item.id);
-                          }
-                        }}
-                        title="Dar Baixa no Inventário"
-                        className="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canEdit && (
+                        <button
+                          onClick={() => handleOpenEdit(item)}
+                          title="Editar Bem"
+                          className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                      )}
+                      {canDelete && (
+                        <button
+                          onClick={() => {
+                            if (confirm(`Deseja baixar o bem ${item.codigoTombamento} (${item.descricao})?`)) {
+                              onDeletePatrimonio(item.id);
+                            }
+                          }}
+                          title="Dar Baixa no Inventário"
+                          className="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

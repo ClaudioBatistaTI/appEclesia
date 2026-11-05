@@ -8,12 +8,16 @@ import {
   Eye, 
   Sparkles, 
   FileText,
-  UserCheck
+  UserCheck,
+  Lock,
+  ShieldAlert
 } from 'lucide-react';
 import { Membro, CampanhaEmail } from '../types';
+import { AuthUser } from '../types/auth';
 
 interface EmailModuleProps {
   membros: Membro[];
+  currentUser?: AuthUser;
   campanhas: CampanhaEmail[];
   onAddCampanha: (campanha: CampanhaEmail) => void;
   preselectedMembroId?: number | null;
@@ -23,12 +27,15 @@ interface EmailModuleProps {
 
 export const EmailModule: React.FC<EmailModuleProps> = ({
   membros,
+  currentUser,
   campanhas,
   onAddCampanha,
   preselectedMembroId,
   initialAssunto,
   initialCorpo
 }) => {
+  const canSend = !currentUser || currentUser.permissions.includes('email:send');
+  const canView = !currentUser || currentUser.permissions.includes('email:view');
   const [modalidade, setModalidade] = useState<'grupo' | 'individual'>(preselectedMembroId ? 'individual' : 'grupo');
   const [grupoDestino, setGrupoDestino] = useState<string>('todos');
   const [membroSelecionadoId, setMembroSelecionadoId] = useState<number | ''>(preselectedMembroId || '');
@@ -389,15 +396,22 @@ export const EmailModule: React.FC<EmailModuleProps> = ({
                 <span>{isPreviewOpen ? 'Ocultar Pré-visualização' : 'Pré-visualizar E-mail'}</span>
               </button>
 
-              <button
-                type="button"
-                disabled={isSending || destinatariosAtuais.length === 0}
-                onClick={handleSendEmails}
-                className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>{isSending ? 'Processando envio...' : `Disparar para ${destinatariosAtuais.length} Destinatário(s)`}</span>
-              </button>
+              {canSend ? (
+                <button
+                  type="button"
+                  disabled={isSending || destinatariosAtuais.length === 0}
+                  onClick={handleSendEmails}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg shadow-sm flex items-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>{isSending ? 'Processando envio...' : `Disparar para ${destinatariosAtuais.length} Destinatário(s)`}</span>
+                </button>
+              ) : (
+                <div className="px-3.5 py-2 text-xs font-medium text-slate-500 bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1.5 select-none">
+                  <Lock className="w-4 h-4 text-slate-400" />
+                  <span>Disparo Restrito ({currentUser?.cargo})</span>
+                </div>
+              )}
             </div>
           </div>
 

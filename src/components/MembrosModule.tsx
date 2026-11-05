@@ -15,12 +15,17 @@ import {
   Phone,
   Mail,
   MapPin,
-  Check
+  Check,
+  Lock,
+  ShieldAlert,
+  ShieldCheck
 } from 'lucide-react';
 import { Membro, CategoriaMembro, StatusMembro, TipoAuxilio } from '../types';
+import { AuthUser } from '../types/auth';
 
 interface MembrosModuleProps {
   membros: Membro[];
+  currentUser?: AuthUser;
   onAddMembro: (membro: Membro) => void;
   onUpdateMembro: (membro: Membro) => void;
   onDeleteMembro: (id: number) => void;
@@ -31,6 +36,7 @@ interface MembrosModuleProps {
 
 export const MembrosModule: React.FC<MembrosModuleProps> = ({
   membros,
+  currentUser,
   onAddMembro,
   onUpdateMembro,
   onDeleteMembro,
@@ -38,6 +44,12 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
   isNovoModalOpen,
   setIsNovoModalOpen,
 }) => {
+  const canView = !currentUser || currentUser.permissions.includes('membros:view');
+  const canCreate = !currentUser || currentUser.permissions.includes('membros:create');
+  const canEdit = !currentUser || currentUser.permissions.includes('membros:edit');
+  const canDelete = !currentUser || currentUser.permissions.includes('membros:delete');
+  const canViewSensitive = !currentUser || currentUser.permissions.includes('membros:view_sensitive');
+  const canCarteirinha = !currentUser || currentUser.permissions.includes('membros:carteirinha');
   const [searchTerm, setSearchTerm] = useState('');
   const [categoriaFilter, setCategoriaFilter] = useState<string>('todas');
   const [viewMode, setViewMode] = useState<'tabela' | 'cards'>('tabela');
@@ -228,6 +240,20 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
     setEditingMembro(null);
   };
 
+  if (!canView) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-8 text-center max-w-xl mx-auto my-12 shadow-xs">
+        <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 border border-amber-200">
+          <ShieldAlert className="w-6 h-6" />
+        </div>
+        <h2 className="text-base font-bold text-slate-900">Acesso Restrito ao Cadastro de Membros</h2>
+        <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+          O perfil de <strong>{currentUser?.cargo}</strong> possui acesso configurado para consultas em Estudos Teológicos, Eventos da Igreja e sua própria carteirinha. Dados cadastrais e fichas eclesiásticas completas são restritos à Secretaria Geral e Corpo Pastoral.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Filter and Actions Toolbar */}
@@ -296,27 +322,34 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
             <span className="hidden sm:inline">Exportar CSV</span>
           </button>
 
-          <button
-            onClick={() => {
-              setEditingMembro(null);
-              setFormData({
-                idOrganizacao: 1,
-                genero: 'M',
-                estadoCivil: 'Casado(a)',
-                categoria: 'membro',
-                cargoEclesiastico: 'Membro',
-                status: 'ativo',
-                cidade: 'Vitória',
-                uf: 'ES',
-                batismoEspiritoSanto: true,
-              });
-              setIsNovoModalOpen(true);
-            }}
-            className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Novo Membro</span>
-          </button>
+          {canCreate ? (
+            <button
+              onClick={() => {
+                setEditingMembro(null);
+                setFormData({
+                  idOrganizacao: 1,
+                  genero: 'M',
+                  estadoCivil: 'Casado(a)',
+                  categoria: 'membro',
+                  cargoEclesiastico: 'Membro',
+                  status: 'ativo',
+                  cidade: 'Vitória',
+                  uf: 'ES',
+                  batismoEspiritoSanto: true,
+                });
+                setIsNovoModalOpen(true);
+              }}
+              className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Novo Membro</span>
+            </button>
+          ) : (
+            <div className="px-3 py-1.5 text-[11px] font-medium text-slate-500 bg-slate-100 rounded-lg border border-slate-200 flex items-center gap-1.5 select-none">
+              <Lock className="w-3.5 h-3.5 text-slate-400" />
+              <span>Modo Consulta</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -365,8 +398,17 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
 
                     {/* Documentos */}
                     <td className="py-3 px-4 font-mono text-[11px] text-slate-700">
-                      <div>CPF: {m.cpf}</div>
-                      <div className="text-slate-500 text-[10px]">RG: {m.rg || 'Não informado'}</div>
+                      {canViewSensitive ? (
+                        <>
+                          <div>CPF: {m.cpf}</div>
+                          <div className="text-slate-500 text-[10px]">RG: {m.rg || 'Não informado'}</div>
+                        </>
+                      ) : (
+                        <div className="flex items-center gap-1 text-slate-500" title="Dados protegidos por política de privacidade e alçada">
+                          <Lock className="w-3 h-3 text-slate-400" />
+                          <span>CPF: ***.***.{m.cpf ? m.cpf.slice(-6) : '***'}</span>
+                        </div>
+                      )}
                     </td>
 
                     {/* Cargo & Diretoria */}
@@ -400,21 +442,30 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
 
                     {/* Saúde & Auxílio */}
                     <td className="py-3 px-4 text-[11px]">
-                      {m.auxilioSocial ? (
-                        <div className="text-emerald-700 font-medium flex items-center gap-1">
-                          <HeartHandshake className="w-3.5 h-3.5 text-emerald-600" />
-                          <span>{m.auxilioSocial.tipoAuxilio.replace('_', ' ')}</span>
-                        </div>
+                      {canViewSensitive ? (
+                        <>
+                          {m.auxilioSocial ? (
+                            <div className="text-emerald-700 font-medium flex items-center gap-1">
+                              <HeartHandshake className="w-3.5 h-3.5 text-emerald-600" />
+                              <span>{m.auxilioSocial.tipoAuxilio.replace('_', ' ')}</span>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">Sem auxílio ativo</span>
+                          )}
+                          {m.fichaMedica?.alergias || m.fichaMedica?.doencasCronicas ? (
+                            <div className="text-rose-600 text-[10px] truncate max-w-[150px]">
+                              {m.fichaMedica.doencasCronicas || m.fichaMedica.alergias}
+                            </div>
+                          ) : (
+                            <div className="text-[10px] text-slate-400">
+                              {m.fichaMedica?.tipoSanguineo ? `Tipo ${m.fichaMedica.tipoSanguineo}` : 'Sem restrição'}
+                            </div>
+                          )}
+                        </>
                       ) : (
-                        <span className="text-slate-400">Sem auxílio ativo</span>
-                      )}
-                      {m.fichaMedica?.alergias || m.fichaMedica?.doencasCronicas ? (
-                        <div className="text-rose-600 text-[10px] truncate max-w-[150px]">
-                          {m.fichaMedica.doencasCronicas || m.fichaMedica.alergias}
-                        </div>
-                      ) : (
-                        <div className="text-[10px] text-slate-400">
-                          {m.fichaMedica?.tipoSanguineo ? `Tipo ${m.fichaMedica.tipoSanguineo}` : 'Sem restrição'}
+                        <div className="flex items-center gap-1 text-slate-400 text-[11px]" title="Acesso reservado ao corpo pastoral e secretaria">
+                          <Lock className="w-3 h-3 text-slate-400" />
+                          <span>Acesso Sigiloso</span>
                         </div>
                       )}
                     </td>
@@ -422,31 +473,37 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
                     {/* Ações */}
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
-                          onClick={() => onOpenCarteirinha(m)}
-                          title="Emitir Credencial Eclesiástica"
-                          className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
-                        >
-                          <CreditCard className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenEdit(m)}
-                          title="Editar Cadastro"
-                          className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => {
-                            if (confirm(`Deseja remover ${m.nomeCompleto}?`)) {
-                              onDeleteMembro(m.id);
-                            }
-                          }}
-                          title="Excluir Membro"
-                          className="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canCarteirinha && (
+                          <button
+                            onClick={() => onOpenCarteirinha(m)}
+                            title="Emitir Credencial Eclesiástica"
+                            className="p-1.5 rounded-md text-blue-600 hover:bg-blue-50 transition-colors cursor-pointer"
+                          >
+                            <CreditCard className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canEdit && (
+                          <button
+                            onClick={() => handleOpenEdit(m)}
+                            title="Editar Cadastro"
+                            className="p-1.5 rounded-md text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canDelete && (
+                          <button
+                            onClick={() => {
+                              if (confirm(`Deseja remover ${m.nomeCompleto}?`)) {
+                                onDeleteMembro(m.id);
+                              }
+                            }}
+                            title="Excluir Membro"
+                            className="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -510,30 +567,40 @@ export const MembrosModule: React.FC<MembrosModuleProps> = ({
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                <button
-                  onClick={() => onOpenCarteirinha(m)}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
-                >
-                  <CreditCard className="w-3.5 h-3.5" />
-                  <span>Credencial</span>
-                </button>
+                {canCarteirinha ? (
+                  <button
+                    onClick={() => onOpenCarteirinha(m)}
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Credencial</span>
+                  </button>
+                ) : (
+                  <span className="text-[11px] text-slate-400">Credencial Restrita</span>
+                )}
                 <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => handleOpenEdit(m)}
-                    className="p-1 rounded text-slate-500 hover:text-slate-800 cursor-pointer"
-                  >
-                    <Edit3 className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm(`Deseja remover ${m.nomeCompleto}?`)) {
-                        onDeleteMembro(m.id);
-                      }
-                    }}
-                    className="p-1 rounded text-rose-500 hover:text-rose-700 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {canEdit && (
+                    <button
+                      onClick={() => handleOpenEdit(m)}
+                      title="Editar Membro"
+                      className="p-1 rounded text-slate-500 hover:text-slate-800 cursor-pointer"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      onClick={() => {
+                        if (confirm(`Deseja remover ${m.nomeCompleto}?`)) {
+                          onDeleteMembro(m.id);
+                        }
+                      }}
+                      title="Excluir Membro"
+                      className="p-1 rounded text-rose-500 hover:text-rose-700 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

@@ -14,6 +14,8 @@ import { EmailModule } from './components/EmailModule';
 import { EstudosModule } from './components/EstudosModule';
 import { DocsModule } from './components/DocsModule';
 import { CarteirinhaModal } from './components/CarteirinhaModal';
+import { LoginScreen } from './components/LoginScreen';
+import { RbacMatrixModal } from './components/RbacMatrixModal';
 
 import { 
   INITIAL_MEMBROS, 
@@ -24,9 +26,18 @@ import {
   INITIAL_ESTUDOS, 
   INITIAL_CAMPANHAS 
 } from './data/seedData';
+import { INITIAL_USERS, ROLE_DEFINITIONS } from './data/authUsers';
+import { AuthUser, UserRole } from './types/auth';
 import { Membro, BemPatrimonial, EventoIgreja, Organizacao, Departamento, EstudoTeologico, CampanhaEmail } from './types';
 
 export default function App() {
+  // Authentication & RBAC session state
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
+    const saved = localStorage.getItem('eclesiagest_user');
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  const [isRbacModalOpen, setIsRbacModalOpen] = useState(false);
   const [activeModule, setActiveModule] = useState<ActiveModule>('dashboard');
   const [selectedCongregacaoId, setSelectedCongregacaoId] = useState<number>(1);
 
@@ -94,7 +105,36 @@ export default function App() {
     localStorage.setItem('eclesiagest_campanhas', JSON.stringify(campanhas));
   }, [campanhas]);
 
-  // Handler functions
+  // Auth Handlers
+  const handleLogin = (user: AuthUser) => {
+    setCurrentUser(user);
+    localStorage.setItem('eclesiagest_user', JSON.stringify(user));
+
+    const roleDef = ROLE_DEFINITIONS[user.role];
+    if (roleDef && !roleDef.modulosPermitidos.includes(activeModule)) {
+      setActiveModule((roleDef.modulosPermitidos[0] as ActiveModule) || 'dashboard');
+    }
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('eclesiagest_user');
+    setCurrentUser(null);
+  };
+
+  const handleSwitchRole = (role: UserRole) => {
+    const targetUser = INITIAL_USERS.find(u => u.role === role);
+    if (targetUser) {
+      setCurrentUser(targetUser);
+      localStorage.setItem('eclesiagest_user', JSON.stringify(targetUser));
+
+      const roleDef = ROLE_DEFINITIONS[role];
+      if (roleDef && !roleDef.modulosPermitidos.includes(activeModule)) {
+        setActiveModule((roleDef.modulosPermitidos[0] as ActiveModule) || 'dashboard');
+      }
+    }
+  };
+
+  // Business Handlers
   const handleAddMembro = (novo: Membro) => {
     setMembros(prev => [novo, ...prev]);
   };
@@ -139,8 +179,12 @@ export default function App() {
     setCampanhas(prev => [nova, ...prev]);
   };
 
-  // Dynamic quick action button for header
+  // Dynamic quick action button for header based on current module and user permissions
   const getQuickActionConfig = () => {
+    if (!currentUser) {
+      return { label: '', action: () => {} };
+    }
+
     switch (activeModule) {
       case 'membros':
         return {
@@ -149,7 +193,7 @@ export default function App() {
         };
       case 'patrimonio':
         return {
-          label: '+ Tobar Bem',
+          label: '+ Tombar Bem',
           action: () => setIsNovoPatrimonioModalOpen(true)
         };
       case 'email':
@@ -170,14 +214,21 @@ export default function App() {
       case 'dashboard':
       default:
         return {
-          label: '+ Cadastrar Membro',
+          label: currentUser.permissions.includes('membros:create') ? '+ Cadastrar Membro' : 'Ver Aniversariantes',
           action: () => {
-            setActiveModule('membros');
-            setIsNovoMembroModalOpen(true);
+            if (currentUser.permissions.includes('membros:create')) {
+              setActiveModule('membros');
+              setIsNovoMembroModalOpen(true);
+            }
           }
         };
     }
   };
+
+  // If user is not authenticated, render Login Screen on the initial view
+  if (!currentUser) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
 
   const quickAction = getQuickActionConfig();
 
@@ -187,6 +238,9 @@ export default function App() {
       <Sidebar
         activeModule={activeModule}
         setActiveModule={setActiveModule}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        onOpenRbacModal={() => setIsRbacModalOpen(true)}
         membrosCount={membros.filter(m => m.status === 'ativo').length}
         patrimonioCount={patrimonio.filter(p => p.status === 'ativo').length}
         eventosCount={eventos.length}
@@ -202,6 +256,10 @@ export default function App() {
           setSelectedCongregacaoId={setSelectedCongregacaoId}
           onQuickAction={quickAction.action}
           quickActionLabel={quickAction.label}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onOpenRbacModal={() => setIsRbacModalOpen(true)}
+          onSwitchRole={handleSwitchRole}
         />
 
         {/* Scrollable Workspace Body */}
@@ -215,12 +273,16 @@ export default function App() {
                 campanhas={campanhas}
                 setActiveModule={setActiveModule}
                 onOpenNovoMembro={() => {
-                  setActiveModule('membros');
-                  setIsNovoMembroModalOpen(true);
+                  if (currentUser.permissions.includes('membros:create')) {
+                    setActiveModule('membros');
+                    setIsNovoMembroModalOpen(true);
+                  }
                 }}
                 onOpenNovoPatrimonio={() => {
-                  setActiveModule('patrimonio');
-                  setIsNovoPatrimonioModalOpen(true);
+                  if (currentUser.permissions.includes('patrimonio:create')) {
+                    setActiveModule('patrimonio');
+                    setIsNovoPatrimonioModalOpen(true);
+                  }
                 }}
                 onParabenizarEmail={(membro) => {
                   setEmailPreselectedMembroId(membro.id);
@@ -240,6 +302,7 @@ export default function App() {
             {activeModule === 'membros' && (
               <MembrosModule
                 membros={membros}
+                currentUser={currentUser}
                 onAddMembro={handleAddMembro}
                 onUpdateMembro={handleUpdateMembro}
                 onDeleteMembro={handleDeleteMembro}
@@ -252,6 +315,7 @@ export default function App() {
             {activeModule === 'patrimonio' && (
               <PatrimonioModule
                 patrimonio={patrimonio}
+                currentUser={currentUser}
                 onAddPatrimonio={handleAddPatrimonio}
                 onUpdatePatrimonio={handleUpdatePatrimonio}
                 onDeletePatrimonio={handleDeletePatrimonio}
@@ -274,6 +338,7 @@ export default function App() {
             {activeModule === 'email' && (
               <EmailModule
                 membros={membros}
+                currentUser={currentUser}
                 campanhas={campanhas}
                 onAddCampanha={handleAddCampanha}
                 preselectedMembroId={emailPreselectedMembroId}
@@ -301,6 +366,15 @@ export default function App() {
         <CarteirinhaModal
           membro={carteirinhaMembro}
           onClose={() => setCarteirinhaMembro(null)}
+        />
+      )}
+
+      {/* RBAC Privilege Matrix Modal */}
+      {isRbacModalOpen && (
+        <RbacMatrixModal
+          currentRole={currentUser.role}
+          onClose={() => setIsRbacModalOpen(false)}
+          onSelectRole={handleSwitchRole}
         />
       )}
     </div>

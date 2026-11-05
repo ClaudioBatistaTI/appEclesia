@@ -1,6 +1,16 @@
-import React from 'react';
-import { Church, ShieldCheck } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { 
+  Church, 
+  ShieldCheck, 
+  LogOut, 
+  ChevronDown, 
+  UserCheck, 
+  KeyRound,
+  ShieldAlert
+} from 'lucide-react';
 import { ActiveModule } from './Sidebar';
+import { AuthUser, UserRole } from '../types/auth';
+import { ROLE_DEFINITIONS } from '../data/authUsers';
 
 interface HeaderProps {
   activeModule: ActiveModule;
@@ -8,6 +18,10 @@ interface HeaderProps {
   setSelectedCongregacaoId: (id: number) => void;
   onQuickAction: () => void;
   quickActionLabel: string;
+  currentUser: AuthUser;
+  onLogout: () => void;
+  onOpenRbacModal: () => void;
+  onSwitchRole: (role: UserRole) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -15,8 +29,25 @@ export const Header: React.FC<HeaderProps> = ({
   selectedCongregacaoId,
   setSelectedCongregacaoId,
   onQuickAction,
-  quickActionLabel
+  quickActionLabel,
+  currentUser,
+  onLogout,
+  onOpenRbacModal,
+  onSwitchRole,
 }) => {
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const moduleNames: Record<ActiveModule, { title: string; subtitle: string }> = {
     dashboard: {
       title: 'Painel Geral & Indicadores',
@@ -49,6 +80,34 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const current = moduleNames[activeModule];
+  const roleDef = ROLE_DEFINITIONS[currentUser.role];
+
+  // Check if quick action is allowed for current user
+  const canPerformQuickAction = () => {
+    switch (activeModule) {
+      case 'membros':
+        return currentUser.permissions.includes('membros:create');
+      case 'patrimonio':
+        return currentUser.permissions.includes('patrimonio:create');
+      case 'email':
+        return currentUser.permissions.includes('email:send');
+      case 'estudos':
+        return currentUser.permissions.includes('estudos:manage');
+      case 'eventos':
+        return currentUser.permissions.includes('eventos:manage');
+      case 'dashboard':
+      default:
+        return currentUser.permissions.includes('membros:create');
+    }
+  };
+
+  const availableRoles: { role: UserRole; label: string; desc: string }[] = [
+    { role: 'pastor_presidente', label: 'Pr. Carlos Eduardo', desc: 'Pastor Presidente (Admin Master)' },
+    { role: 'tesouraria', label: 'Dc. Marcelo', desc: '1º Tesoureiro (Patrimônio & Finanças)' },
+    { role: 'secretaria', label: 'Irmã Débora', desc: 'Secretária Geral (Membros & Eventos)' },
+    { role: 'obreiro_lider', label: 'Ev. Josué Ribeiro', desc: 'Corpo de Obreiros (Diaconia & Liderança)' },
+    { role: 'membro_ebd', label: 'Prof. Marcos Andrade', desc: 'Membro / Professor da EBD' },
+  ];
 
   return (
     <header className="h-16 bg-white border-b border-slate-200 px-6 flex items-center justify-between gap-6 shrink-0 shadow-xs">
@@ -62,7 +121,7 @@ export const Header: React.FC<HeaderProps> = ({
         </p>
       </div>
 
-      {/* Zone 2: Congregation Selector & Organization Context */}
+      {/* Zone 2: Congregation Selector & RBAC Badge */}
       <div className="hidden lg:flex items-center gap-3">
         <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-lg border border-slate-200/80 text-xs">
           <Church className="w-3.5 h-3.5 text-blue-600" />
@@ -78,35 +137,148 @@ export const Header: React.FC<HeaderProps> = ({
           </select>
         </div>
 
-        <div className="text-xs text-slate-600 font-mono tabular-nums">
-          {new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}
-        </div>
+        {/* Role Privileges Quick Trigger */}
+        <button
+          onClick={onOpenRbacModal}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${roleDef.bgBadge} ${roleDef.corBadge} ${roleDef.corTexto} hover:opacity-90`}
+          title="Clique para ver a Matriz de Permissões deste cargo"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" />
+          <span>{currentUser.cargo}</span>
+        </button>
       </div>
 
-      {/* Zone 3: Primary Action & User Profile */}
+      {/* Zone 3: Primary Action & User Profile Dropdown */}
       <div className="flex items-center gap-3 shrink-0">
-        <button
-          onClick={onQuickAction}
-          className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer"
-        >
-          <span>{quickActionLabel}</span>
-        </button>
+        {/* Dynamic Action Button (disabled or hidden if role doesn't have permission) */}
+        {canPerformQuickAction() ? (
+          <button
+            onClick={onQuickAction}
+            className="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg shadow-sm transition-colors whitespace-nowrap flex items-center gap-2 cursor-pointer"
+          >
+            <span>{quickActionLabel}</span>
+          </button>
+        ) : (
+          <div
+            className="px-3 py-1.5 text-[11px] font-medium text-slate-400 bg-slate-100 rounded-lg border border-slate-200/80 flex items-center gap-1.5 select-none"
+            title="Ação restrita a cargos com permissão de escrita"
+          >
+            <ShieldAlert className="w-3.5 h-3.5 text-slate-400" />
+            <span className="hidden sm:inline">Apenas Consulta</span>
+          </div>
+        )}
 
         <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block" />
 
-        <div className="flex items-center gap-2 pl-1">
-          <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs ring-2 ring-slate-100">
-            PR
-          </div>
-          <div className="hidden xl:flex flex-col text-left">
-            <span className="text-xs font-semibold text-slate-900 leading-tight">
-              Pr. Carlos Eduardo
-            </span>
-            <span className="text-[10px] text-slate-500 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-emerald-600" />
-              Pastor Presidente
-            </span>
-          </div>
+        {/* User Profile Menu */}
+        <div className="relative" ref={profileRef}>
+          <button
+            onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+            className="flex items-center gap-2 p-1.5 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer select-none"
+            aria-expanded={isProfileMenuOpen}
+            aria-haspopup="true"
+          >
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs text-white shadow-xs ${
+              currentUser.role === 'pastor_presidente' ? 'bg-blue-600' :
+              currentUser.role === 'tesouraria' ? 'bg-amber-600' :
+              currentUser.role === 'secretaria' ? 'bg-emerald-600' :
+              currentUser.role === 'obreiro_lider' ? 'bg-purple-600' :
+              'bg-slate-600'
+            }`}>
+              {currentUser.avatarInitials}
+            </div>
+
+            <div className="hidden xl:flex flex-col text-left">
+              <span className="text-xs font-bold text-slate-900 leading-tight">
+                {currentUser.nome.split(' ')[0]} {currentUser.nome.split(' ')[1] || ''}
+              </span>
+              <span className="text-[10px] text-slate-500 leading-none">
+                {currentUser.cargo}
+              </span>
+            </div>
+
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+          </button>
+
+          {/* Dropdown Menu */}
+          {isProfileMenuOpen && (
+            <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+              {/* User details header */}
+              <div className="px-4 py-3 border-b border-slate-100">
+                <p className="text-xs font-bold text-slate-900 leading-tight">
+                  {currentUser.nome}
+                </p>
+                <p className="text-[11px] text-slate-500 truncate">
+                  {currentUser.email}
+                </p>
+                <div className="mt-2 flex items-center gap-1.5">
+                  <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full ${roleDef.bgBadge} ${roleDef.corTexto}`}>
+                    <ShieldCheck className="w-3 h-3" />
+                    {roleDef.nomeExibicao.split(' (')[0]}
+                  </span>
+                </div>
+              </div>
+
+              {/* Fast Role Switcher */}
+              <div className="px-3 py-2 border-b border-slate-100">
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 px-1">
+                  Alternar Cargo (Demonstração RBAC)
+                </p>
+                <div className="space-y-1">
+                  {availableRoles.map((r) => {
+                    const isSelected = r.role === currentUser.role;
+                    return (
+                      <button
+                        key={r.role}
+                        onClick={() => {
+                          onSwitchRole(r.role);
+                          setIsProfileMenuOpen(false);
+                        }}
+                        className={`w-full text-left px-2 py-1.5 rounded-md text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-50 text-blue-700 font-bold'
+                            : 'hover:bg-slate-50 text-slate-700'
+                        }`}
+                      >
+                        <div className="truncate">
+                          <span className="block truncate">{r.label}</span>
+                          <span className="block text-[10px] text-slate-400 font-normal truncate">
+                            {r.desc}
+                          </span>
+                        </div>
+                        {isSelected && <UserCheck className="w-4 h-4 text-blue-600 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Links and Actions */}
+              <div className="px-1 py-1">
+                <button
+                  onClick={() => {
+                    setIsProfileMenuOpen(false);
+                    onOpenRbacModal();
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 rounded-lg flex items-center gap-2 cursor-pointer"
+                >
+                  <KeyRound className="w-4 h-4 text-slate-400" />
+                  <span>Ver Matriz de Permissões</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setIsProfileMenuOpen(false);
+                    onLogout();
+                  }}
+                  className="w-full text-left px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 rounded-lg flex items-center gap-2 cursor-pointer font-medium"
+                >
+                  <LogOut className="w-4 h-4 text-rose-500" />
+                  <span>Sair do Sistema (Logout)</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </header>
