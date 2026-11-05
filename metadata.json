@@ -1,0 +1,6 @@
+{
+  "name": "EclésiaGest - Gestão Eclesiástica & Patrimonial",
+  "description": "Sistema completo de gestão para igrejas inspirado no Enuves: membros e liderança, patrimônio com dashboard CRUD, eventos e congregações, disparador de e-mails e área teológica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,19 @@
+# EclésiaGest - Apache .htaccess para Servidor Apache 2.4+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Cabeçalhos de Segurança
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+
+    # Impede listagem de diretório
+    Options -Indexes
+
+    # Protege arquivos sensíveis
+    <FilesMatch "(database\.sql|\.env|\.git)">
+        Order allow,deny
+        Deny from all
+    </FilesMatch>
+</IfModule>
