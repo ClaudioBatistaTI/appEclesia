@@ -9,17 +9,19 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     corTexto: 'text-blue-700',
     bgBadge: 'bg-blue-50',
     alçada: 'Superadministrador · Alçada Máxima',
-    modulosPermitidos: ['dashboard', 'membros', 'patrimonio', 'eventos', 'email', 'estudos', 'docs']
+    modulosPermitidos: ['dashboard', 'membros', 'patrimonio', 'eventos', 'email', 'estudos', 'docs'],
+    isDiretoria: true
   },
   tesouraria: {
     role: 'tesouraria',
     nomeExibicao: 'Diretoria / Tesouraria',
-    descricao: 'Gestão completa do patrimônio, tombamento e indicadores contábeis. Acesso a membros em modo consulta.',
+    descricao: 'Gestão financeira e patrimonial completa, tombamento e indicadores contábeis. Acesso a membros em modo consulta.',
     corBadge: 'border-amber-500/30',
     corTexto: 'text-amber-800',
     bgBadge: 'bg-amber-50',
     alçada: 'Gestão Financeira & Ativos Contábeis',
-    modulosPermitidos: ['dashboard', 'patrimonio', 'membros', 'eventos', 'email', 'estudos', 'docs']
+    modulosPermitidos: ['dashboard', 'patrimonio', 'membros', 'eventos', 'email', 'estudos', 'docs'],
+    isDiretoria: true
   },
   secretaria: {
     role: 'secretaria',
@@ -29,7 +31,8 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     corTexto: 'text-emerald-800',
     bgBadge: 'bg-emerald-50',
     alçada: 'Gestão de Secretaria & Comunicação',
-    modulosPermitidos: ['dashboard', 'membros', 'eventos', 'email', 'estudos', 'patrimonio', 'docs']
+    modulosPermitidos: ['dashboard', 'membros', 'eventos', 'email', 'estudos', 'docs'],
+    isDiretoria: false
   },
   obreiro_lider: {
     role: 'obreiro_lider',
@@ -39,7 +42,8 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     corTexto: 'text-purple-800',
     bgBadge: 'bg-purple-50',
     alçada: 'Liderança Ministerial & Operacional',
-    modulosPermitidos: ['dashboard', 'membros', 'eventos', 'estudos']
+    modulosPermitidos: ['dashboard', 'membros', 'eventos', 'estudos'],
+    isDiretoria: false
   },
   membro_ebd: {
     role: 'membro_ebd',
@@ -49,7 +53,8 @@ export const ROLE_DEFINITIONS: Record<UserRole, RoleDefinition> = {
     corTexto: 'text-slate-700',
     bgBadge: 'bg-slate-100',
     alçada: 'Membro Comungante & Ensino Bíblico',
-    modulosPermitidos: ['estudos', 'eventos', 'dashboard']
+    modulosPermitidos: ['estudos', 'eventos', 'dashboard'],
+    isDiretoria: false
   }
 };
 
@@ -64,11 +69,12 @@ export const INITIAL_USERS: UserAccount[] = [
     email: 'pastor@eclesiagest.com.br',
     senha: '123',
     nome: 'Pr. Carlos Eduardo Rocha',
-    cargo: 'Pastor Presidente',
+    cargo: 'Pastor Presidente (Diretoria)',
     role: 'pastor_presidente',
     avatarInitials: 'CE',
-    congregacao: 'Sede Vitória (Central)',
-    roleDescription: 'Acesso total a todos os cadastros, finanças, fichas médicas e relatórios estratégicos.',
+    congregacao: 'Kubitschek',
+    isDiretoria: true,
+    roleDescription: 'Membro da Diretoria Estatutária. Acesso irrestrito à Gestão Financeira, Patrimonial e Eclesiástica.',
     permissions: [
       'dashboard:view',
       'membros:view',
@@ -97,11 +103,12 @@ export const INITIAL_USERS: UserAccount[] = [
     email: 'tesouraria@eclesiagest.com.br',
     senha: '123',
     nome: 'Dc. Marcelo Guimarães',
-    cargo: '1º Tesoureiro Estatutário',
+    cargo: '1º Tesoureiro Estatutário (Diretoria)',
     role: 'tesouraria',
     avatarInitials: 'MG',
-    congregacao: 'Sede Vitória (Central)',
-    roleDescription: 'Responsável pelo tombamento, depreciação de bens e balanço patrimonial.',
+    congregacao: 'Recreio dos Olhos',
+    isDiretoria: true,
+    roleDescription: 'Membro da Diretoria Estatutária. Responsável pelo controle de gestão financeira e patrimonial.',
     permissions: [
       'dashboard:view',
       'patrimonio:view',
@@ -125,7 +132,8 @@ export const INITIAL_USERS: UserAccount[] = [
     cargo: '1ª Secretária Geral',
     role: 'secretaria',
     avatarInitials: 'DV',
-    congregacao: 'Sede Vitória (Central)',
+    congregacao: 'Kubitschek',
+    isDiretoria: false,
     roleDescription: 'Gestão de fichas de membros, batismos, carteirinhas e comunicados oficiais.',
     permissions: [
       'dashboard:view',
@@ -138,7 +146,6 @@ export const INITIAL_USERS: UserAccount[] = [
       'eventos:manage',
       'email:view',
       'email:send',
-      'patrimonio:view',
       'estudos:view',
       'docs:view'
     ]
@@ -152,7 +159,8 @@ export const INITIAL_USERS: UserAccount[] = [
     cargo: 'Evangelista & Diácono Coordenador',
     role: 'obreiro_lider',
     avatarInitials: 'JR',
-    congregacao: 'Congr. Esperança (Vila Velha)',
+    congregacao: 'São Gabriel',
+    isDiretoria: false,
     roleDescription: 'Acompanhamento do corpo ministerial, escalas e departamento de missões.',
     permissions: [
       'dashboard:view',
@@ -171,7 +179,8 @@ export const INITIAL_USERS: UserAccount[] = [
     cargo: 'Membro & Professor da EBD',
     role: 'membro_ebd',
     avatarInitials: 'MA',
-    congregacao: 'Sede Vitória (Central)',
+    congregacao: 'São João do Jabuti',
+    isDiretoria: false,
     roleDescription: 'Acesso à área de estudos teológicos, devocionais diários e agenda da igreja.',
     permissions: [
       'estudos:view',
@@ -237,11 +246,11 @@ export const PERMISSION_MATRIX = [
     membro_ebd: false
   },
   {
-    categoria: 'Patrimônio',
-    permissao: 'Consultar Bens e Inventário',
+    categoria: 'Gestão Financeira & Patrimônio',
+    permissao: 'Controle Financeiro e Patrimonial (Exclusivo Diretoria)',
     pastor_presidente: true,
     tesouraria: true,
-    secretaria: true,
+    secretaria: false,
     obreiro_lider: false,
     membro_ebd: false
   },

@@ -37,6 +37,7 @@ export interface AuthUser {
   congregacao: string;
   roleDescription: string;
   permissions: Permission[];
+  isDiretoria: boolean;
 }
 
 export interface RoleDefinition {
@@ -48,4 +49,5 @@ export interface RoleDefinition {
   bgBadge: string;
   alçada: string;
   modulosPermitidos: string[];
+  isDiretoria: boolean;
 }

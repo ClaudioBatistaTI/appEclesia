@@ -6,7 +6,9 @@ import {
   ChevronDown, 
   UserCheck, 
   KeyRound,
-  ShieldAlert
+  ShieldAlert,
+  Coins,
+  Lock
 } from 'lucide-react';
 import { ActiveModule } from './Sidebar';
 import { AuthUser, UserRole } from '../types/auth';
@@ -22,6 +24,7 @@ interface HeaderProps {
   onLogout: () => void;
   onOpenRbacModal: () => void;
   onSwitchRole: (role: UserRole) => void;
+  onDiretoriaClick: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -34,6 +37,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogout,
   onOpenRbacModal,
   onSwitchRole,
+  onDiretoriaClick,
 }) => {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -132,10 +136,27 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Selecionar congregação ativa"
             className="bg-transparent font-semibold text-slate-800 focus:outline-hidden cursor-pointer"
           >
-            <option value={1}>Sede Vitória (Central)</option>
-            <option value={2}>Congr. Esperança (Vila Velha)</option>
+            <option value={1}>Kubitschek</option>
+            <option value={2}>Recreio dos Olhos</option>
+            <option value={3}>São Gabriel</option>
+            <option value={4}>São João do Jabuti</option>
           </select>
         </div>
+
+        {/* Dedicated Diretoria Financeiro & Patrimonial Button */}
+        <button
+          onClick={onDiretoriaClick}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+            currentUser.isDiretoria
+              ? 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 shadow-2xs'
+              : 'bg-slate-100 border-slate-200 text-slate-500 hover:bg-slate-200/60'
+          }`}
+          title={currentUser.isDiretoria ? 'Acessar Gestão Financeira & Patrimonial (Liberado para Diretoria)' : 'Exclusivo da Diretoria Estatutária (Pastor e Tesouraria)'}
+        >
+          <Coins className={`w-3.5 h-3.5 ${currentUser.isDiretoria ? 'text-amber-600' : 'text-slate-400'}`} />
+          <span>Financeiro & Patrimônio</span>
+          {!currentUser.isDiretoria && <Lock className="w-3 h-3 text-slate-400 ml-0.5" />}
+        </button>
 
         {/* Role Privileges Quick Trigger */}
         <button

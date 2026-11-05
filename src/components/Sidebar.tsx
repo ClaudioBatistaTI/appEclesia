@@ -12,7 +12,8 @@ import {
   Lock,
   LogOut,
   ShieldCheck,
-  ChevronRight
+  ChevronRight,
+  Coins
 } from 'lucide-react';
 import { AuthUser, UserRole } from '../types/auth';
 import { ROLE_DEFINITIONS } from '../data/authUsers';
@@ -32,6 +33,7 @@ interface SidebarProps {
   currentUser: AuthUser;
   onLogout: () => void;
   onOpenRbacModal: () => void;
+  onDiretoriaClick: () => void;
   membrosCount: number;
   patrimonioCount: number;
   eventosCount: number;
@@ -44,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   currentUser,
   onLogout,
   onOpenRbacModal,
+  onDiretoriaClick,
   membrosCount,
   patrimonioCount,
   eventosCount,
@@ -51,6 +54,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const roleDef = ROLE_DEFINITIONS[currentUser.role];
 
+  // Standard modules (patrimonio is accessed exclusively via the dedicated Diretoria button below)
   const menuItems = [
     {
       id: 'dashboard' as ActiveModule,
@@ -65,13 +69,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Users,
       badge: membrosCount,
       requiredModule: 'membros'
-    },
-    {
-      id: 'patrimonio' as ActiveModule,
-      label: 'Gestão Patrimonial',
-      icon: Package,
-      badge: patrimonioCount,
-      requiredModule: 'patrimonio'
     },
     {
       id: 'eventos' as ActiveModule,
@@ -138,6 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         </div>
 
+        {/* Regular Menu Items */}
         {menuItems.map((item) => {
           const Icon = item.icon;
           const allowed = isModuleAllowed(item.requiredModule);
@@ -190,6 +188,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </button>
           );
         })}
+
+        {/* Dedicated Diretoria Privileged Button */}
+        <div className="pt-3 pb-1">
+          <div className="px-3 pb-1 text-[10px] font-semibold text-amber-400/90 tracking-wider uppercase">
+            Alçada Estatutária
+          </div>
+          <button
+            onClick={onDiretoriaClick}
+            className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
+              activeModule === 'patrimonio'
+                ? 'bg-amber-600 text-white border-amber-500 shadow-md ring-1 ring-amber-400/50'
+                : currentUser.isDiretoria
+                ? 'bg-amber-950/40 text-amber-200 border-amber-600/40 hover:bg-amber-900/40'
+                : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-amber-600/40 hover:text-slate-300'
+            }`}
+            title={currentUser.isDiretoria ? 'Acessar Gestão Financeira & Patrimonial' : 'Acesso restrito à Diretoria Estatutária'}
+          >
+            <div className="flex items-center gap-2.5">
+              <Coins className={`w-4 h-4 shrink-0 ${activeModule === 'patrimonio' ? 'text-white' : 'text-amber-400'}`} />
+              <div className="text-left">
+                <span className="block leading-tight">Financeiro & Patrimônio</span>
+                <span className="block text-[9px] text-amber-300 font-mono tracking-wide uppercase">
+                  {currentUser.isDiretoria ? 'Liberado Diretoria' : 'Exclusivo Diretoria'}
+                </span>
+              </div>
+            </div>
+            {currentUser.isDiretoria ? (
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30 font-mono">
+                {patrimonioCount}
+              </span>
+            ) : (
+              <Lock className="w-3.5 h-3.5 text-amber-400/80" />
+            )}
+          </button>
+        </div>
       </nav>
 
       {/* User Session Mini Card & Quick Logout */}
@@ -227,7 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div className="flex items-center justify-between text-[10px] text-slate-400 pt-1.5 border-t border-slate-800/60">
-          <span className="truncate max-w-[140px]">{currentUser.congregacao}</span>
+          <span className="truncate max-w-[140px] font-medium text-slate-300">Congr. {currentUser.congregacao}</span>
           <button
             onClick={onOpenRbacModal}
             className="text-slate-400 hover:text-slate-200 underline cursor-pointer"
