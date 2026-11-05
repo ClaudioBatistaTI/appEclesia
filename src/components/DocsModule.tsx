@@ -15,7 +15,7 @@ import {
 export const DocsModule: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'readme' | 'requisitos' | 'diagramas' | 'todo' | 'backend'>('diagramas');
   const [activeDiagram, setActiveDiagram] = useState<'casos_uso' | 'atividades' | 'estados' | 'sequencia' | 'der'>('casos_uso');
-  const [activeBackendFile, setActiveBackendFile] = useState<'sql' | 'conexao' | 'api_membros' | 'api_patrimonio' | 'api_email'>('sql');
+  const [activeBackendFile, setActiveBackendFile] = useState<'sql' | 'conexao' | 'api_membros' | 'api_patrimonio' | 'api_email' | 'vercel'>('sql');
   const [copied, setCopied] = useState(false);
 
   const handleCopy = (text: string) => {
@@ -581,8 +581,9 @@ export const DocsModule: React.FC = () => {
             </div>
 
             {/* Sub-selector */}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs">
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs overflow-x-auto">
               {[
+                { id: 'vercel', label: 'vercel.json (Deploy)' },
                 { id: 'sql', label: 'database.sql' },
                 { id: 'conexao', label: 'config/database.php' },
                 { id: 'api_membros', label: 'api/membros.php' },
@@ -592,7 +593,7 @@ export const DocsModule: React.FC = () => {
                 <button
                   key={f.id}
                   onClick={() => setActiveBackendFile(f.id as any)}
-                  className={`px-2.5 py-1 rounded font-mono text-[11px] cursor-pointer ${
+                  className={`px-2.5 py-1 rounded font-mono text-[11px] cursor-pointer whitespace-nowrap ${
                     activeBackendFile === f.id
                       ? 'bg-white text-blue-700 font-bold shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
@@ -607,15 +608,43 @@ export const DocsModule: React.FC = () => {
           {/* Code Viewer Panel */}
           <div className="relative bg-slate-950 rounded-xl p-4 font-mono text-xs text-slate-200 overflow-x-auto max-h-[60vh]">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800 text-[11px] text-slate-400 mb-3">
-              <span>Caminho: backend_php/{activeBackendFile === 'sql' ? 'database.sql' : activeBackendFile === 'conexao' ? 'config/database.php' : `api/${activeBackendFile.replace('api_', '')}.php`}</span>
+              <span>Caminho: {activeBackendFile === 'vercel' ? 'vercel.json' : `backend_php/${activeBackendFile === 'sql' ? 'database.sql' : activeBackendFile === 'conexao' ? 'config/database.php' : `api/${activeBackendFile.replace('api_', '')}.php`}`}</span>
               <button
-                onClick={() => handleCopy(`Arquivo backend_php correspondente gerado no sistema.`)}
+                onClick={() => handleCopy(`Arquivo de configuração correspondente gerado no sistema.`)}
                 className="flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer"
               >
                 {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copied ? 'Copiado!' : 'Copiar Caminho'}</span>
               </button>
             </div>
+
+            {activeBackendFile === 'vercel' && (
+              <pre className="text-slate-300 text-[11px]">
+{`// vercel.json - Configuração Oficial para Deploy de SPA Vite na Vercel
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
+  ]
+}`}
+              </pre>
+            )}
 
             {activeBackendFile === 'sql' && (
               <pre className="text-slate-300 text-[11px]">

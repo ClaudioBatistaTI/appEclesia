@@ -16,21 +16,37 @@ interface EmailModuleProps {
   membros: Membro[];
   campanhas: CampanhaEmail[];
   onAddCampanha: (campanha: CampanhaEmail) => void;
+  preselectedMembroId?: number | null;
+  initialAssunto?: string;
+  initialCorpo?: string;
 }
 
 export const EmailModule: React.FC<EmailModuleProps> = ({
   membros,
   campanhas,
   onAddCampanha,
+  preselectedMembroId,
+  initialAssunto,
+  initialCorpo
 }) => {
-  const [modalidade, setModalidade] = useState<'grupo' | 'individual'>('grupo');
+  const [modalidade, setModalidade] = useState<'grupo' | 'individual'>(preselectedMembroId ? 'individual' : 'grupo');
   const [grupoDestino, setGrupoDestino] = useState<string>('todos');
-  const [membroSelecionadoId, setMembroSelecionadoId] = useState<number | ''>('');
-  const [assunto, setAssunto] = useState('');
-  const [corpoMensagem, setCorpoMensagem] = useState('');
+  const [membroSelecionadoId, setMembroSelecionadoId] = useState<number | ''>(preselectedMembroId || '');
+  const [assunto, setAssunto] = useState(initialAssunto || '');
+  const [corpoMensagem, setCorpoMensagem] = useState(initialCorpo || '');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [sendSuccessMessage, setSendSuccessMessage] = useState<string | null>(null);
+
+  // Sync if preselected props change
+  React.useEffect(() => {
+    if (preselectedMembroId) {
+      setModalidade('individual');
+      setMembroSelecionadoId(preselectedMembroId);
+    }
+    if (initialAssunto) setAssunto(initialAssunto);
+    if (initialCorpo) setCorpoMensagem(initialCorpo);
+  }, [preselectedMembroId, initialAssunto, initialCorpo]);
 
   // Filter members with valid emails
   const membrosComEmail = membros.filter(m => m.email && m.email.trim() !== '');
@@ -61,8 +77,17 @@ export const EmailModule: React.FC<EmailModuleProps> = ({
   const destinatariosAtuais = getDestinatarios();
 
   // Template selector
-  const applyTemplate = (tipo: 'santa_ceia' | 'assembleia' | 'obreiros' | 'social') => {
-    if (tipo === 'santa_ceia') {
+  const applyTemplate = (tipo: 'santa_ceia' | 'assembleia' | 'obreiros' | 'social' | 'aniversario') => {
+    if (tipo === 'aniversario') {
+      setAssunto('Feliz Aniversário! Votos de Bênçãos da Família Comunidade da Fé');
+      setCorpoMensagem(
+        'Graça e paz, querido(a) {nome}!\n\n' +
+        'Neste dia tão abençoado em que você celebra mais um ano de vida concedido pelo Senhor, queremos louvar a Deus pela sua vida e seu serviço em nosso meio na {igreja}.\n\n' +
+        '"O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e tenha misericórdia de ti; o Senhor sobre ti levante o seu rosto e te dê a paz." (Números 6:24-26)\n\n' +
+        'Que o novo ano seja de crescimento espiritual, saúde e abundantes vitórias sobre você e toda a sua família.\n\n' +
+        'Com carinho e apreço cristão,\nCorpo Pastoral & Comunidade da Fé\n{igreja}'
+      );
+    } else if (tipo === 'santa_ceia') {
       setAssunto('Lembrete Solene: Culto de Santa Ceia do Senhor neste Domingo');
       setCorpoMensagem(
         'Graça e paz, querido(a) {nome}!\n\n' +
@@ -261,6 +286,13 @@ export const EmailModule: React.FC<EmailModuleProps> = ({
                 </span>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => applyTemplate('aniversario')}
+                  className="px-2.5 py-1 text-xs bg-blue-100 hover:bg-blue-200 text-blue-800 font-semibold rounded-md transition-colors cursor-pointer"
+                >
+                  🎂 Felicitação de Aniversário
+                </button>
                 <button
                   type="button"
                   onClick={() => applyTemplate('santa_ceia')}

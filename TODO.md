@@ -83,6 +83,7 @@
 - [x] Leitor imersivo de estudos com controle de tipografia e visualização de versículos bíblicos.
 - [x] Formulário para cadastro de novos sermões e estudos pelo corpo pastoral.
 - [x] Visualizador Interativo de Documentação & Diagramas dentro do próprio app.
+- [x] Aba de 'Lembretes e Aniversariantes' no Dashboard com extração automática da base de membros, cálculo de prazos de eventos, felicitação por WhatsApp e disparo de e-mail integrado.
 - [x] Testes de compilação, validação de acessibilidade e revisão de design responsivo.
 
 ---

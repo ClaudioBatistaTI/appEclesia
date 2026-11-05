@@ -149,6 +149,13 @@ Este documento especifica formalmente todos os requisitos do **EclésiaGest**, s
 - **RF-20: Cadastro e Publicação de Novos Materiais**  
   Pastores e instrutores autorizados devem poder cadastrar novos estudos com título, categoria, autor, versículo-chave, conteúdo formatado e tags temáticas.
 
+- **RF-21: Aba de Lembretes & Aniversariantes no Dashboard**  
+  O sistema deve extrair automaticamente do cadastro de membros as datas de aniversário e dos eventos as datas de início e vencimento de prazos:
+  - *Cálculo de Aniversariantes:* Mês/dia de nascimento, idade calculada no ano corrente, sinalização de aniversariantes do dia ("Hoje!"), da semana ou do mês selecionado.
+  - *Ações Rápidas de Felicitação:* Disparo de mensagem no WhatsApp com texto pastoral de bênção e botão de disparo de e-mail de felicitação pré-formatado na mala direta.
+  - *Lembretes de Prazos de Eventos:* Cálculo automático de dias restantes para cultos, reuniões da diretoria estatutária (com alerta de edital e balancete), além de lembretes patrimoniais (revisões de som, ar-condicionado e laudos).
+  - *Impressão de Mural:* Geração e impressão do rol mensal de aniversariantes para boletins dominicais.
+
 ---
 
 ## 4. Requisitos Não Funcionais (RNF)

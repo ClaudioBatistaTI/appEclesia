@@ -142,7 +142,46 @@ O sistema é projetado para máxima flexibilidade e compatibilidade:
 
 ---
 
-## 6. Conformidade e Segurança (LGPD)
+## 6. Como Fazer Deploy na Vercel (Frontend & SPA)
+
+O projeto está 100% configurado para a Vercel através do arquivo `vercel.json` incluído na raiz.
+
+### Método 1: Deploy com GitHub / GitLab (Recomendado)
+1. Suba o repositório para o seu **GitHub** ou **GitLab**:
+   ```bash
+   git add .
+   git commit -m "feat: projeto eclesiagest pronto para vercel"
+   git push origin main
+   ```
+2. Acesse seu painel em [vercel.com](https://vercel.com/) e clique em **"Add New..."** > **"Project"**.
+3. Importe o repositório do projeto.
+4. A Vercel detectará automaticamente o framework **Vite**:
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
+   - **Install Command**: `npm install`
+5. Clique em **"Deploy"**. Em menos de 1 minuto, a aplicação estará publicada com HTTPS gratuito e CDN global!
+
+### Método 2: Deploy Direto via Vercel CLI
+Caso prefira implantar pelo terminal:
+```bash
+# 1. Instalar o CLI da Vercel (se não possuir)
+npm i -g vercel
+
+# 2. Executar o comando de deploy na raiz do projeto
+vercel
+
+# 3. Para publicação em produção direta:
+vercel --prod
+```
+
+### Arquivo `vercel.json` Configurado:
+- **Regras de Reescrita (SPA Routing):** Redireciona todas as rotas para `/index.html`, impedindo erros 404 ao atualizar páginas.
+- **Cache de Assets:** Cabeçalhos `Cache-Control` imutáveis para arquivos estáticos (`/assets/*`).
+
+---
+
+## 7. Conformidade e Segurança (LGPD)
 
 Em atendimento à Lei Geral de Proteção de Dados (Lei nº 13.709/2018):
 - Os dados sensíveis de saúde e auxílio social dos membros são restritos aos perfis de **Pastor Titular** e **Assistência Social Eclesiástica**.

@@ -68,6 +68,11 @@ export default function App() {
   const [isNovoMembroModalOpen, setIsNovoMembroModalOpen] = useState(false);
   const [isNovoPatrimonioModalOpen, setIsNovoPatrimonioModalOpen] = useState(false);
 
+  // Email pre-selection for birthday greetings
+  const [emailPreselectedMembroId, setEmailPreselectedMembroId] = useState<number | null>(null);
+  const [emailInitialAssunto, setEmailInitialAssunto] = useState<string>('');
+  const [emailInitialCorpo, setEmailInitialCorpo] = useState<string>('');
+
   // Sync to localStorage
   useEffect(() => {
     localStorage.setItem('eclesiagest_membros', JSON.stringify(membros));
@@ -217,6 +222,18 @@ export default function App() {
                   setActiveModule('patrimonio');
                   setIsNovoPatrimonioModalOpen(true);
                 }}
+                onParabenizarEmail={(membro) => {
+                  setEmailPreselectedMembroId(membro.id);
+                  setEmailInitialAssunto('Feliz Aniversário! Votos de Bênçãos da Família Comunidade da Fé');
+                  setEmailInitialCorpo(
+                    'Graça e paz, querido(a) {nome}!\n\n' +
+                    'Neste dia tão abençoado em que você celebra mais um ano de vida concedido pelo Senhor, queremos louvar a Deus pela sua vida e seu serviço em nosso meio na {igreja}.\n\n' +
+                    '"O Senhor te abençoe e te guarde; o Senhor faça resplandecer o seu rosto sobre ti e tenha misericórdia de ti; o Senhor sobre ti levante o seu rosto e te dê a paz." (Números 6:24-26)\n\n' +
+                    'Que o novo ano seja de crescimento espiritual, saúde e abundantes vitórias sobre você e toda a sua família.\n\n' +
+                    'Com carinho e apreço cristão,\nCorpo Pastoral & Comunidade da Fé\n{igreja}'
+                  );
+                  setActiveModule('email');
+                }}
               />
             )}
 
@@ -259,6 +276,9 @@ export default function App() {
                 membros={membros}
                 campanhas={campanhas}
                 onAddCampanha={handleAddCampanha}
+                preselectedMembroId={emailPreselectedMembroId}
+                initialAssunto={emailInitialAssunto}
+                initialCorpo={emailInitialCorpo}
               />
             )}
 
